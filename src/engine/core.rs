@@ -17,6 +17,7 @@ pub fn init() -> (Vec<Asteroid>, Player) {
         mining_spd: 1,
         rotation: 0.0
     };
+    macroquad::input::prevent_quit();
     (make_asteroids(12, scr_sz, &player ), player)
 }
 
