@@ -14,11 +14,6 @@ mod engine;
 #[macroquad::main("Space Life")]
 async fn main() {
     let (mut asteroids, mut player) = engine::core::init();
-    let seed = std::time::SystemTime::now()
-    .duration_since(std::time::UNIX_EPOCH)
-    .unwrap()
-    .as_secs();
-    rand::srand(seed);
     let mut scr_sz: (f32, f32);
     let cursor_color = Color::from_rgba(255, 255, 255, 128);
     let bgm = load_sound(

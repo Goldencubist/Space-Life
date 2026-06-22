@@ -17,7 +17,9 @@ pub fn init() -> (Vec<Asteroid>, Player) {
         mining_spd: 1,
         rotation: 0.0
     };
+    let seed = macroquad::miniquad::date::now() as u64;
     macroquad::input::prevent_quit();
+    rand::srand(seed);
     (make_asteroids(12, scr_sz, &player ), player)
 }
 
