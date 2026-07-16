@@ -13,8 +13,9 @@ mod engine;
 
 #[macroquad::main("Space Life")]
 async fn main() {
-    let (mut asteroids, mut player) = engine::core::init();
+    let (mut asteroids, mut player, mut last_deltatimes) = engine::core::init();
     let mut scr_sz: (f32, f32);
+    let mut average_deltatime: f32 = 0.0;
     let cursor_color = Color::from_rgba(255, 255, 255, 128);
     let bgm = load_sound(
         path::Path::new("assets").join("music").join("Thrive Adrift.ogg").to_str().unwrap()
@@ -85,6 +86,15 @@ async fn main() {
                 asteroids.push(asteroid)
             }
         }
+        let deltatime: f32 = get_frame_time();
+        last_deltatimes.push(deltatime);
+        if last_deltatimes.len() > 4 {
+            for deltatime in &last_deltatimes {
+                average_deltatime += deltatime
+            }
+            average_deltatime /= last_deltatimes.len() as f32;
+            last_deltatimes = vec![]
+        }
         for asteroid in &asteroids {
             let dx = asteroid.pos.0 - player.pos.0;
             let dy = asteroid.pos.1 - player.pos.1;
@@ -92,9 +102,11 @@ async fn main() {
             let sensor_y = player.draw_pos.1 + (dy * 0.35);
             draw_circle(sensor_x, sensor_y, 4.0, Color::from_rgba(255, 255, 0, 128))
         }
+        println!("Deltatime before draw: {}", average_deltatime);
         draw_text(format!("Pos: {}, {}", player.pos.0, - player.pos.1), 0.0, scr_sz.1 - 10.0, 20.0, WHITE);
         draw_text(format!("XP: {}", player.xp), scr_sz.0 - 100.0, 25.0, 25.0, WHITE);
         draw_text(format!("Level: {}", player.level), scr_sz.0 - 100.0, 50.0, 25.0, WHITE);
+        draw_text(format!("FPS: {}", 1.0 / average_deltatime), 25.0, 25.0, 25.0, WHITE);
         draw_circle(mouse_pos.0, mouse_pos.1, 3.0, cursor_color);
         if macroquad::input::is_quit_requested() {
             engine::core::quit(&player)

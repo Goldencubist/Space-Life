@@ -3,7 +3,7 @@ use macroquad::{prelude::*, miniquad::window::screen_size, rand::gen_range, colo
 use super::structs::{Asteroid, Player};
 use std::{f32::EPSILON, fs::OpenOptions, io::Write, path};
 
-pub fn init() -> (Vec<Asteroid>, Player) {
+pub fn init() -> (Vec<Asteroid>, Player, Vec<f32>) {
     show_mouse(false);
     let scr_sz: (f32, f32) = screen_size();
     let player: Player = Player {
@@ -20,7 +20,7 @@ pub fn init() -> (Vec<Asteroid>, Player) {
     let seed = macroquad::miniquad::date::now() as u64;
     macroquad::input::prevent_quit();
     rand::srand(seed);
-    (make_asteroids(12, scr_sz, &player ), player)
+    (make_asteroids(12, scr_sz, &player ), player, vec![])
 }
 
 pub fn make_asteroids(amount: u8, scr_sz: (f32, f32), player: &Player) -> Vec<Asteroid> {
