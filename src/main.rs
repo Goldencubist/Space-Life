@@ -11,6 +11,7 @@ use macroquad::{
 use std::path;
 mod engine;
 
+const TIME_TARGET: f32 = 1.0 / 60.0;
 #[macroquad::main("Space Life")]
 async fn main() {
     let (mut asteroids, mut player, mut last_deltatimes) = engine::core::init();
@@ -24,67 +25,75 @@ async fn main() {
         &bgm,
         PlaySoundParams { looped: true, volume: 3.0 }
     );
+    let mut time_counter: f32 = 0.0;
+    let mut mouse_pos = (0.0, 0.0);
+    scr_sz = screen_size();
     loop {
-        scr_sz = screen_size();
-        player.draw_pos = (scr_sz.0 / 2.0, scr_sz.1 / 2.0);
-        player.update();
-        let mouse_pos = mouse_position();
-        player.rotation = engine::calc::angle_from_points(
-            (player.draw_pos.0, player.draw_pos.1), 
-            (mouse_pos.0, mouse_pos.1)
-        );
-        clear_background(BLACK);
-        if player.mining {draw_line(
-            player.draw_pos.0,
-            player.draw_pos.1,
-            mouse_pos.0,
-            mouse_pos.1,
-            3.0,
-            RED
+        time_counter += get_frame_time();
+        if time_counter >= 0.1 {time_counter = 0.1}
+        while time_counter >= TIME_TARGET {
+            scr_sz = screen_size();
+            player.draw_pos = (scr_sz.0 / 2.0, scr_sz.1 / 2.0);
+            player.update();
+            mouse_pos = mouse_position();
+            player.rotation = engine::calc::angle_from_points(
+                (player.draw_pos.0, player.draw_pos.1), 
+                (mouse_pos.0, mouse_pos.1)
+            );
+            clear_background(BLACK);
+            if player.mining {draw_line(
+                player.draw_pos.0,
+                player.draw_pos.1,
+                mouse_pos.0,
+                mouse_pos.1,
+                3.0,
+                RED
+                )}
+            draw_poly(
+                player.draw_pos.0,
+                player.draw_pos.1,
+                3,
+                player.size,
+                player.rotation,
+                WHITE
+            );
+            if player.level > 4 {draw_poly(
+                player.draw_pos.0,
+                player.draw_pos.1,
+                3,
+                player.size / 2.0,
+                player.rotation + 180.0,
+                YELLOW
             )}
-        draw_poly(
-            player.draw_pos.0,
-            player.draw_pos.1,
-            3,
-            player.size,
-            player.rotation,
-            WHITE
-        );
-        if player.level > 4 {draw_poly(
-            player.draw_pos.0,
-            player.draw_pos.1,
-            3,
-            player.size / 2.0,
-            player.rotation + 180.0,
-            YELLOW
-        )}
-        if engine::calc::distance_squared(
+            if engine::calc::distance_squared(
             player.draw_pos,
             mouse_pos
-        ) < 80000.0 + std::f32::EPSILON
-        && is_mouse_button_down(MouseButton::Left) {
-            player.mining = true
-        } else {player.mining = false}
-        for asteroid in &mut asteroids {
-            asteroid.update_draw_pos(&player);
-            draw_circle(
-                asteroid.draw_pos.0,
-                asteroid.draw_pos.1,
-                asteroid.size,
-                asteroid.color
-            );
-            if player.mining && engine::calc::circle_colision(
-                mouse_pos,
-                3.0,
-                asteroid.draw_pos,
-                asteroid.size
-            ) { player.mine(asteroid) }
-        }
-        asteroids.retain(|asteroid| asteroid.ores > 0 && asteroid.size > (5.0 - std::f32::EPSILON));
-        if asteroids.len() >= 11 {
-            for asteroid in engine::core::make_asteroids(12 - (asteroids.len() as u8), scr_sz, &player) {
-                asteroids.push(asteroid)
+            ) < 80000.0 + std::f32::EPSILON
+            && is_mouse_button_down(MouseButton::Left) {
+                player.mining = true
+            } else {player.mining = false}
+            for asteroid in &mut asteroids {
+                asteroid.update_draw_pos(&player);
+                draw_circle(
+                    asteroid.draw_pos.0,
+                    asteroid.draw_pos.1,
+                    asteroid.size,
+                    asteroid.color
+                );
+                if player.mining && engine::calc::circle_colision(
+                    mouse_pos,
+                    3.0,
+                    asteroid.draw_pos,
+                    asteroid.size
+                ) { player.mine(asteroid) }
             }
+            asteroids.retain(|asteroid| asteroid.ores > 0 && asteroid.size > (5.0 - std::f32::EPSILON));
+            if asteroids.len() >= 11 {
+                for asteroid in engine::core::make_asteroids(12 - (asteroids.len() as u8), scr_sz, &player) {
+                    asteroids.push(asteroid)
+                }
+            }
+            time_counter -= TIME_TARGET
         }
         let deltatime: f32 = get_frame_time();
         last_deltatimes.push(deltatime);
